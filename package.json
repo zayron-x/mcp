@@ -5,7 +5,7 @@
   "description": "Hosted Remote MCP server & stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC CVE triage, fake GitHub PoC forensics, YARA-X static malware autopsy).",
   "type": "module",
   "bin": {
-    "zayron-mcp": "./bin/zayron-mcp.mjs"
+    "zayron-mcp": "bin/zayron-mcp.mjs"
   },
   "main": "./index.mjs",
   "exports": {
@@ -28,7 +28,7 @@
   "homepage": "https://zayron-x.co/developers",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zayron-x/mcp.git"
+    "url": "git+https://github.com/zayron-x/mcp.git"
   },
   "publishConfig": {
     "access": "public"
