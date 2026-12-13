@@ -1,0 +1,53 @@
+{
+  "name": "@zayron-x/mcp",
+  "version": "1.0.0",
+  "mcpName": "co.zayron-x/mcp",
+  "description": "Hosted Remote MCP server & stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC CVE triage, fake GitHub PoC forensics, YARA-X static malware autopsy).",
+  "type": "module",
+  "bin": {
+    "zayron-mcp": "./bin/zayron-mcp.mjs"
+  },
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "index.mjs",
+    "README.md",
+    "LICENSE",
+    "server.json",
+    "glama.json"
+  ],
+  "license": "MIT",
+  "homepage": "https://zayron-x.co/developers",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zayron-x/mcp.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cybersecurity",
+    "threat-intelligence",
+    "cti",
+    "cve",
+    "ssvc",
+    "cisa-kev",
+    "yara-x",
+    "malware-analysis",
+    "poc-verification",
+    "appsec",
+    "soc",
+    "devsecops",
+    "cloudflare-workers"
+  ]
+}
