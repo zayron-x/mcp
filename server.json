@@ -12,7 +12,15 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.zayron-x.co/mcp"
+      "url": "https://mcp.zayron-x.co/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer API key from https://zayron-x.co/developers (format: Bearer zx_live_...)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
     }
   ],
   "packages": [
@@ -22,7 +30,16 @@
       "version": "1.0.0",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "ZAYRON_API_KEY",
+          "description": "Your ZAYRON-X API key from https://zayron-x.co/developers (free tier: 100 credits/mo)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
     }
   ]
 }

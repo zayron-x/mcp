@@ -146,6 +146,19 @@ console.log(await res.json());
 - Full terms, attributions, and comparison pages: https://zayron-x.co/developers, https://zayron-x.co/legal/attributions, https://zayron-x.co/compare/vuldb, https://zayron-x.co/compare/vulners, https://zayron-x.co/compare/opencti, https://zayron-x.co/compare/virustotal.
 - Bridge source is MIT licensed; hosted service terms apply to API access.
 
+## Official Channels & Live Signals
+
+| Channel | URL |
+|---|---|
+| Website | https://zayron-x.co |
+| Docs | https://zayron-x.co/developers |
+| Pricing | https://zayron-x.co/pricing |
+| X | https://x.com/zayron_x |
+| Telegram | https://t.me/zayronxai |
+| Bluesky | https://bsky.app/profile/zayron-x.co |
+| LinkedIn | https://www.linkedin.com/company/zayron-x |
+| Comparisons | https://zayron-x.co/compare/vuldb, https://zayron-x.co/compare/vulners, https://zayron-x.co/compare/opencti, https://zayron-x.co/compare/virustotal |
+
 ## Links
 
 - Developers: https://zayron-x.co/developers
