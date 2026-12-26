@@ -1,8 +1,8 @@
 {
   "name": "@zayron-x/mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mcpName": "co.zayron-x/mcp",
-  "description": "Hosted Remote MCP server & stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC CVE triage, fake GitHub PoC forensics, YARA-X static malware autopsy).",
+  "description": "Hosted Remote MCP server and stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC v2.1 CVE triage, fake GitHub PoC forensics, 6-tool YARA-X static malware autopsy).",
   "type": "module",
   "bin": {
     "zayron-mcp": "bin/zayron-mcp.mjs"
@@ -15,33 +15,50 @@
   "engines": {
     "node": ">=18"
   },
+  "scripts": {
+    "test": "node --test test/bridge.test.mjs",
+    "check:lf": "node -e \"import('node:fs').then(fs=>{const b=fs.readFileSync('bin/zayron-mcp.mjs');if(b.includes(13)){console.error('CRLF detected in bin/zayron-mcp.mjs');process.exit(1);}})\"",
+    "prepublishOnly": "npm run check:lf && npm test"
+  },
   "files": [
     "bin",
     "src",
     "index.mjs",
     "README.md",
+    "AGENTS.md",
     "LICENSE",
     "server.json",
-    "glama.json"
+    "glama.json",
+    "smithery.yaml",
+    "Dockerfile"
   ],
   "license": "MIT",
-  "homepage": "https://zayron-x.co/developers",
+  "homepage": "https://zayron-x.co/mcp",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zayron-x/mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zayron-x/mcp/issues"
   },
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
+    "ai-agent-security",
     "cybersecurity",
+    "cyber-threat-intelligence",
     "threat-intelligence",
     "cti",
     "cve",
     "ssvc",
     "cisa-kev",
+    "fake-poc",
+    "supply-chain-security",
+    "openssf",
     "yara-x",
     "malware-analysis",
     "poc-verification",

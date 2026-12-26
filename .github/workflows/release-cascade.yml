@@ -1,0 +1,108 @@
+name: Release Cascade (npm + Official MCP Registry + Directory Verification)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run validation only without publishing"
+        required: true
+        default: "true"
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify LF line endings on CLI entrypoint
+        run: npm run check:lf
+
+      - name: Run deterministic unit tests
+        run: npm test
+
+      - name: Validate server.json and glama.json JSON syntax
+        run: |
+          node -e '
+            import fs from "node:fs";
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+            const glama = JSON.parse(fs.readFileSync("glama.json", "utf8"));
+            if (pkg.version !== srv.version) throw new Error(`Version mismatch: package.json=${pkg.version} server.json=${srv.version}`);
+            if (srv.packages?.[0]?.version !== pkg.version) throw new Error("server.json npm package version mismatch");
+            if (!Array.isArray(glama.maintainers) || glama.maintainers.length === 0) throw new Error("glama.json maintainers missing");
+            console.log("Manifests aligned at version", pkg.version);
+          ' --input-type=module
+
+      - name: Verify live hosted remote MCP endpoint
+        run: |
+          node -e '
+            const r1 = await fetch("https://mcp.zayron-x.co/mcp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+            });
+            if (r1.status !== 200) throw new Error(`tools/list returned ${r1.status}`);
+            const j1 = await r1.json();
+            const names = (j1.result?.tools || []).map(t => t.name).sort();
+            const expected = [
+              "autopsy_hash_static",
+              "check_advisory_mutations",
+              "search_threat_intel",
+              "triage_cve_ssvc",
+              "verify_github_poc",
+              "zayron_project_alerts"
+            ];
+            if (JSON.stringify(names) !== JSON.stringify(expected)) {
+              throw new Error(`Tool parity mismatch: ${JSON.stringify(names)}`);
+            }
+            console.log("Live MCP parity OK:", names.join(", "));
+          ' --input-type=module
+
+      - name: Publish to npm (provenance enabled)
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
+
+      - name: Install mcp-publisher
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar -xz
+          sudo mv mcp-publisher /usr/local/bin/mcp-publisher
+          mcp-publisher --version
+
+      - name: Publish server.json to Official MCP Registry
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        run: |
+          mcp-publisher login github-oidc
+          mcp-publisher publish
+
+      - name: Verify Official MCP Registry & Glama metadata reachability
+        run: |
+          node -e '
+            const urls = [
+              "https://registry.modelcontextprotocol.io/v0/servers?search=zayron",
+              "https://glama.ai/mcp/servers/@zayron-x/mcp",
+              "https://glama.ai/mcp/connectors/co.zayron-x/mcp"
+            ];
+            for (const u of urls) {
+              const r = await fetch(u);
+              console.log(r.status, u);
+              if (r.status !== 200) throw new Error(`Expected 200 for ${u}, got ${r.status}`);
+            }
+          ' --input-type=module

@@ -1,0 +1,28 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - zayronApiKey
+    properties:
+      zayronApiKey:
+        type: string
+        title: ZAYRON-X API Key
+        description: "Bearer API key from https://zayron-x.co/developers (free $0 Discovery tier: 100 credits/mo, 1 revocable API key)."
+      zayronMcpUrl:
+        type: string
+        title: Hosted Remote MCP URL
+        default: "https://mcp.zayron-x.co/mcp"
+        description: "Streamable HTTP MCP endpoint for ZAYRON-X."
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["/app/bin/zayron-mcp.mjs"],
+      env: {
+        ZAYRON_API_KEY: config.zayronApiKey,
+        ZAYRON_MCP_URL: config.zayronMcpUrl || "https://mcp.zayron-x.co/mcp"
+      }
+    })
+build:
+  dockerfile: Dockerfile
+  dockerBuildPath: .

@@ -2,52 +2,82 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Streamable HTTP](https://img.shields.io/badge/transport-Streamable%20HTTP-blue)](https://mcp.zayron-x.co/mcp)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-co.zayron--x%2Fmcp-green)](https://registry.modelcontextprotocol.io)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-co.zayron--x%2Fmcp-green)](https://registry.modelcontextprotocol.io/v0/servers?search=zayron)
+[![Glama MCP Server](https://glama.ai/mcp/servers/@zayron-x/mcp/badges/score.svg)](https://glama.ai/mcp/servers/@zayron-x/mcp)
 
-Thin stdio bridge and hosted remote MCP server for ZAYRON-X Cyber Threat Intelligence. Provides CISA SSVC v2.1 CVE triage, fake GitHub PoC forensics, and a six-tool static malware autopsy. Zero runtime dependencies.
+Hosted Remote MCP server and zero-dependency stdio bridge for **ZAYRON-X Cyber Threat Intelligence** (Release v3.9). Provides deterministic CISA SSVC v2.1 CVE triage, fake GitHub PoC verification (`ZAYRON-X 0052 Fake-PoC`), silent advisory mutation tracking, and 6-tool YARA-X static malware autopsy for SOC analysts, AppSec engineers, and coding AI agents.
 
-- Hosted Remote MCP (Streamable HTTP): `https://mcp.zayron-x.co/mcp`
-- npm stdio bridge: `npx -y @zayron-x/mcp`
-- MCP Registry name: `co.zayron-x/mcp`
-- Developers: https://zayron-x.co/developers
-- Pricing: https://zayron-x.co/pricing
+- **Hosted Remote MCP (Streamable HTTP):** `https://mcp.zayron-x.co/mcp`
+- **npm stdio bridge:** `npx -y @zayron-x/mcp`
+- **Official MCP Registry:** `co.zayron-x/mcp`
+- **MCP Portal & Docs:** https://zayron-x.co/mcp · https://zayron-x.co/developers
+- **Pricing:** https://zayron-x.co/pricing
 
-## Install and Run
+## Install & Run
 
 ```sh
+# Native Streamable HTTP (no local package required)
+# Endpoint: https://mcp.zayron-x.co/mcp
+# Header:   Authorization: Bearer zx_live_...
+
+# Or via stdio bridge:
 ZAYRON_API_KEY=zx_live_... npx -y @zayron-x/mcp
 # or
 npx -y @zayron-x/mcp --api-key zx_live_...
 ```
 
-Config: `ZAYRON_MCP_URL` (default `https://mcp.zayron-x.co/mcp`), `ZAYRON_API_KEY` or `--api-key`. `401` and `CREDIT_CAP_EXCEEDED` pass through unchanged. The bridge never logs the API key.
+- `initialize` and `tools/list` work without authentication (`HTTP 200`, `Cache-Control: private, no-store`) so MCP inspectors and clients can enumerate all 6 tools before configuring credentials.
+- `tools/call` without a valid Bearer token returns `HTTP 401` with `WWW-Authenticate: Bearer resource_metadata="https://mcp.zayron-x.co/.well-known/oauth-protected-resource"`.
+- Monthly credit exhaustion returns **`HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED`** cleanly as a structured JSON-RPC error. The bridge never logs `ZAYRON_API_KEY`.
 
-## Six MCP Tools
+## Exact Six MCP Tools
 
-| Tool | Credits | Parameters | Deterministic Output Guarantees |
-|---|---|---|---|
-| `triage_cve_ssvc` | 3 | `cve_id` (required), `detail_level` | SSVC decision, Action Gate, KEV/EPSS, rust kernel proof; unknowns listed when EPSS missing |
-| `verify_github_poc` | 3 | `cve_id` (required), `detail_level` | Verdict (`VERIFIED_EXPLOIT_CODE` / `UNVERIFIED_POC` / `SUSPECTED_FAKE_POC`), risk score, confidence, evidence codes |
-| `check_advisory_mutations` | 1 | `cve_id` (required), `detail_level` | Mutation count in tier window (7d / 90d / 365d); empty window returns `unknowns: ["no mutations in window"]` |
-| `autopsy_hash_static` | 5 | `id` or `sha256`, `detail_level` | Family, MITRE ATT&CK, YARA-X preview; free tier locks `full_rule` and raw indicators (`null`); insufficient signal returns `INSUFFICIENT_UNIQUE_INDICATORS` |
-| `zayron_project_alerts` | 1 | `project_id`, `limit` (1-50), `detail_level` | Alerts scoped to the authenticated owner and tier project cap (1 / 3 / 15) |
-| `search_threat_intel` | 1 | `query` (required), `limit` (1-25), `detail_level` | Bounded search over cached snapshots only; empty snapshot returns `hits: []` with `unknowns: ["no matches in cached snapshots"]` |
+| Tool | Weight | Parameters | Deterministic Output |
+|---|---:|---|---|
+| `triage_cve_ssvc` | 3 credits | `cve_id` (required), `detail_level` | CISA SSVC v2.1 decision, Action Gate, KEV/EPSS exposure, Rust kernel proof; explicit `unknowns[]` when EPSS is absent |
+| `verify_github_poc` | 3 credits | `cve_id` (required), `detail_level` | `VERIFIED_EXPLOIT_CODE` / `UNVERIFIED_POC` / `SUSPECTED_FAKE_POC` verdict, risk score, confidence, and evidence codes |
+| `check_advisory_mutations` | 1 credit | `cve_id` (required), `detail_level` | Silent advisory revision diff ledger windowed by tier (`7d` / `90d` / `365d`) |
+| `autopsy_hash_static` | 5 credits | `id` or `sha256`, `detail_level` | 6-tool static autopsy (Magika, DIE, LIEF, FLOSS, capa, YARA-X); Discovery locks `full_rule` and raw C2 (`null`); Pro/Ops unlock full YARA-X and C2 forensics |
+| `zayron_project_alerts` | 1 credit | `project_id`, `limit`, `detail_level` | Monitored project alerts scoped to authenticated owner and tier project cap (`1` / `3` / `15`) |
+| `search_threat_intel` | 1 credit | `query` (required), `limit`, `detail_level` | Bounded deterministic search over cached threat-intel snapshots |
 
-All tools support `detail_level`: `verdict_only` (default, text capped at ~400 tokens) or `evidence` (text capped at ~1500 tokens). Structured content is never truncated mid-string. Untrusted strings are wrapped in `[UNTRUSTED_DATA] ... [/UNTRUSTED_DATA]` and control characters are stripped. Every result carries a provenance receipt: `sources[]`, `retrieved_at`, `coverage_status`, `unknowns[]`.
+### Agent Prompt-Injection & Provenance Safety
+
+- Untrusted external strings (PoC READMEs, package metadata, binary strings) are fenced inside `[UNTRUSTED_DATA] ... [/UNTRUSTED_DATA]` with control characters stripped.
+- All tools support `detail_level`: `verdict_only` (default, ~400 token cap) or `evidence` (~1500 token cap). Structured JSON payloads are never truncated mid-string.
+- Every tool response includes an auditable provenance receipt (`sources[]`, `retrieved_at`, `coverage_status`, `unknowns[]`).
 
 ## Client Setup
 
-### Claude Code
+### Claude Code (Native Streamable HTTP)
 
 ```sh
-claude mcp add zayron-x -- npx -y @zayron-x/mcp
+claude mcp add --transport http zayron-x https://mcp.zayron-x.co/mcp \
+  --header "Authorization: Bearer zx_live_..."
 ```
 
-Set `ZAYRON_API_KEY` in your environment before launching.
+Or via stdio bridge:
 
-### Cursor
+```sh
+ZAYRON_API_KEY=zx_live_... claude mcp add zayron-x -- npx -y @zayron-x/mcp
+```
 
-Add to `~/.cursor/mcp.json`:
+### Cursor (`~/.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "zayron-x": {
+      "url": "https://mcp.zayron-x.co/mcp",
+      "headers": {
+        "Authorization": "Bearer zx_live_..."
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop / Cline / Roo Code / VS Code (stdio bridge)
 
 ```json
 {
@@ -55,114 +85,41 @@ Add to `~/.cursor/mcp.json`:
     "zayron-x": {
       "command": "npx",
       "args": ["-y", "@zayron-x/mcp"],
-      "env": { "ZAYRON_API_KEY": "zx_live_..." }
+      "env": {
+        "ZAYRON_API_KEY": "zx_live_..."
+      }
     }
   }
 }
 ```
 
-### VS Code / GitHub Copilot
+## Pricing & Tier Limits (Release v3.9)
 
-Add to `.vscode/mcp.json`:
+| Feature | Discovery (`$0`) | Pro (`$19/mo`) | Ops (`$39/mo`) |
+|---|---:|---:|---:|
+| Monitored projects | 1 | 3 | 15 |
+| Tracked platforms | 5 | 25 | 150 |
+| Monthly credits | 100 / mo | 3,000 / mo | 15,000 / mo |
+| Rate limit | 30 req/min | 300 req/min | 1,200 req/min |
+| Advisory mutation history | 7d | 90d | 365d |
+| API key / alerts | 1 revocable API key | Real-time Email + Telegram + Slack + Discord | Signed HMAC Webhooks |
+| Forensics & feeds | Core verdicts (YARA-X full rule / raw C2 locked) | Full Fake-PoC + YARA-X/C2 forensics | Exclusive Firewall EDL + IOC Feeds + Bulk 25 + Commercial License |
+| Credit cap response | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` |
 
-```json
-{
-  "servers": {
-    "zayron-x": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@zayron-x/mcp"],
-      "env": { "ZAYRON_API_KEY": "zx_live_..." }
-    }
-  }
-}
-```
+## Commercial-Safe Data Provenance
 
-### Windsurf / Cline
+ZAYRON-X ingests and correlates strictly commercial-clean sources: **CISA KEV**, **CVE List v5**, **GHSA**, **OpenSSF Malicious Packages**, **MSRC**, **CERT-EU**, **Red Hat**, and **ZAYRON-X 0052 Fake-PoC**. Non-commercial community-restricted feeds are excluded. Full attributions: https://zayron-x.co/legal/attributions.
 
-Use the stdio command `npx -y @zayron-x/mcp` with `ZAYRON_API_KEY` set in the environment.
+## Official Channels
 
-### Claude Desktop
-
-Add to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "zayron-x": {
-      "command": "npx",
-      "args": ["-y", "@zayron-x/mcp"],
-      "env": { "ZAYRON_API_KEY": "zx_live_..." }
-    }
-  }
-}
-```
-
-### Hosted Remote MCP (Streamable HTTP)
-
-Point any Streamable HTTP client at `https://mcp.zayron-x.co/mcp` with `Authorization: Bearer zx_live_...`.
-
-## Scripted JSON-RPC Examples
-
-### curl
-
-```sh
-curl -s -X POST https://mcp.zayron-x.co/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json' \
-  -H 'Authorization: Bearer zx_live_...' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"triage_cve_ssvc","arguments":{"cve_id":"CVE-2024-3094","detail_level":"verdict_only"}}}'
-```
-
-### Python (httpx)
-
-```python
-import httpx
-r = httpx.post(
-    "https://mcp.zayron-x.co/mcp",
-    headers={"Authorization": "Bearer zx_live_...", "Content-Type": "application/json", "Accept": "application/json"},
-    json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-          "params": {"name": "triage_cve_ssvc", "arguments": {"cve_id": "CVE-2024-3094", "detail_level": "verdict_only"}}},
-)
-print(r.json())
-```
-
-### Node / TypeScript (fetch)
-
-```ts
-const res = await fetch("https://mcp.zayron-x.co/mcp", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer zx_live_..." },
-  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
-    params: { name: "triage_cve_ssvc", arguments: { cve_id: "CVE-2024-3094", detail_level: "verdict_only" } } }),
-});
-console.log(await res.json());
-```
-
-## Commercial Licensing and Data Hygiene
-
-- Hosted service pricing: `$0 Discovery / $19 Pro / $39 Ops` (see https://zayron-x.co/pricing).
-- Commercial-clean data only: zero non-commercial community-only feeds.
-- Full terms, attributions, and comparison pages: https://zayron-x.co/developers, https://zayron-x.co/legal/attributions, https://zayron-x.co/compare/vuldb, https://zayron-x.co/compare/vulners, https://zayron-x.co/compare/opencti, https://zayron-x.co/compare/virustotal.
-- Bridge source is MIT licensed; hosted service terms apply to API access.
-
-## Official Channels & Live Signals
-
-| Channel | URL |
-|---|---|
-| Website | https://zayron-x.co |
-| Docs | https://zayron-x.co/developers |
-| Pricing | https://zayron-x.co/pricing |
-| X | https://x.com/zayron_x |
-| Telegram | https://t.me/zayronxai |
-| Bluesky | https://bsky.app/profile/zayron-x.co |
-| LinkedIn | https://www.linkedin.com/company/zayron-x |
-| Comparisons | https://zayron-x.co/compare/vuldb, https://zayron-x.co/compare/vulners, https://zayron-x.co/compare/opencti, https://zayron-x.co/compare/virustotal |
-
-## Links
-
-- Developers: https://zayron-x.co/developers
+- Website: https://zayron-x.co
+- MCP Hub: https://zayron-x.co/mcp
+- Developer Docs: https://zayron-x.co/developers
 - Pricing: https://zayron-x.co/pricing
-- Exploit intelligence: https://zayron-x.co/intelligence/exploits
-- Malware intelligence: https://zayron-x.co/intelligence/malware
-- Legal attributions: https://zayron-x.co/legal/attributions
+- Methodology: https://zayron-x.co/methodology
+- Glama Connector: https://glama.ai/mcp/connectors/co.zayron-x/mcp
+- Glama Server: https://glama.ai/mcp/servers/@zayron-x/mcp
+- GitHub Org: https://github.com/zayron-x
+- Telegram: https://t.me/zayronxai
+- Bluesky: https://bsky.app/profile/zayron-x.co
+- X: https://x.com/zayron_x
