@@ -16,6 +16,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "build": "npm run check:lf",
     "test": "node --test test/bridge.test.mjs",
     "check:lf": "node -e \"import('node:fs').then(fs=>{const b=fs.readFileSync('bin/zayron-mcp.mjs');if(b.includes(13)){console.error('CRLF detected in bin/zayron-mcp.mjs');process.exit(1);}})\"",
     "prepublishOnly": "npm run check:lf && npm test"

@@ -65,3 +65,36 @@ test("runBridge allows unauthenticated tools/list discovery for MCP inspectors",
   assert.equal(out.length, 1);
   assert.equal(JSON.parse(out[0]).result.tools[0].name, "triage_cve_ssvc");
 });
+
+test("forwardFrame omits fake placeholder ZAYRON_API_KEY on public discovery methods but sends Bearer on tools/call", async () => {
+  const seen = [];
+  const mockFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push({ method: body.method, auth: init.headers.Authorization ?? null });
+    return {
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      text: async () => JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 1, result: { ok: true } }),
+    };
+  };
+
+  for (const method of ["initialize", "notifications/initialized", "tools/list", "ping"]) {
+    const res = await forwardFrame(
+      { jsonrpc: "2.0", id: 10, method, params: {} },
+      { url: DEFAULT_MCP_URL, apiKey: "zx_live_fake_placeholder", fetchImpl: mockFetch }
+    );
+    assert.equal(res.status, 200);
+  }
+
+  const callRes = await forwardFrame(
+    { jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "triage_cve_ssvc", arguments: { cve_id: "CVE-2026-111497" } } },
+    { url: DEFAULT_MCP_URL, apiKey: "zx_live_fake_placeholder", fetchImpl: mockFetch }
+  );
+  assert.equal(callRes.status, 200);
+
+  for (const row of seen.slice(0, 4)) {
+    assert.equal(row.auth, null, `Expected no Authorization header on ${row.method}`);
+  }
+  assert.equal(seen[4].method, "tools/call");
+  assert.equal(seen[4].auth, "Bearer zx_live_fake_placeholder");
+});

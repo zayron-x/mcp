@@ -76,7 +76,14 @@ export async function forwardFrame(frame, options) {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
   };
-  if (options.apiKey) {
+  const isUnauthDiscovery =
+    frame &&
+    typeof frame === "object" &&
+    (frame.method === "initialize" ||
+      frame.method === "notifications/initialized" ||
+      frame.method === "tools/list" ||
+      frame.method === "ping");
+  if (options.apiKey && !isUnauthDiscovery) {
     headers.Authorization = `Bearer ${options.apiKey}`;
   }
   const res = await fetchImpl(options.url, {
