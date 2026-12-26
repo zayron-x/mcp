@@ -1,29 +1,35 @@
 # @zayron-x/mcp
 
+**Languages:** English | [Português (Brasil)](https://github.com/zayron-x/agent-playbooks-and-cti-feeds/blob/main/docs/i18n/README.pt-BR.md) | [Español](https://github.com/zayron-x/agent-playbooks-and-cti-feeds/blob/main/docs/i18n/README.es.md) | [Deutsch](https://github.com/zayron-x/agent-playbooks-and-cti-feeds/blob/main/docs/i18n/README.de.md) | [Français](https://github.com/zayron-x/agent-playbooks-and-cti-feeds/blob/main/docs/i18n/README.fr.md) | [简体中文](https://github.com/zayron-x/agent-playbooks-and-cti-feeds/blob/main/docs/i18n/README.zh-CN.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Streamable HTTP](https://img.shields.io/badge/transport-Streamable%20HTTP-blue)](https://mcp.zayron-x.co/mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-co.zayron--x%2Fmcp-green)](https://registry.modelcontextprotocol.io/v0/servers?search=zayron)
 [![Glama MCP Server](https://glama.ai/mcp/servers/@zayron-x/mcp/badges/score.svg)](https://glama.ai/mcp/servers/@zayron-x/mcp)
 
-Hosted Remote MCP server and zero-dependency stdio bridge for **ZAYRON-X Cyber Threat Intelligence** (Release v3.9). Provides deterministic CISA SSVC v2.1 CVE triage, fake GitHub PoC verification (`ZAYRON-X 0052 Fake-PoC`), silent advisory mutation tracking, and 6-tool YARA-X static malware autopsy for SOC analysts, AppSec engineers, and coding AI agents.
+Remote Streamable HTTP **cybersecurity MCP server** and zero-dependency stdio bridge for **ZAYRON-X Cyber Threat Intelligence** (Release v3.9.1). Built as a **prompt-injection-safe threat intelligence** MCP server (`[UNTRUSTED_DATA]` StateFence) for **AI agent security**, **MCP supply chain security**, SOC vulnerability triage under `$50/month`, and MSSP commercial operations: deterministic **CISA BOD 26-04 SSVC triage**, **CISA KEV action gate** verdicts, **fake GitHub PoC detector** / **trojanized PoC verification** (**ChocoPoC defense** via `ZAYRON-X 0052 Fake-PoC`), **silent CVE advisory mutation tracker**, **OpenSSF malicious packages feed** correlation, and **static malware autopsy YARA-X** for Claude Code, Cursor, Cline, Roo Code, and OpenCode.
 
 - **Hosted Remote MCP (Streamable HTTP):** `https://mcp.zayron-x.co/mcp`
 - **npm stdio bridge:** `npx -y @zayron-x/mcp`
-- **Official MCP Registry:** `co.zayron-x/mcp`
+- **GHCR container image:** `docker run --rm -i -e ZAYRON_API_KEY=zx_live_... ghcr.io/zayron-x/mcp:latest`
+- **Official MCP Registry:** `co.zayron-x/mcp` (`v1.1.0`)
 - **MCP Portal & Docs:** https://zayron-x.co/mcp · https://zayron-x.co/developers
 - **Pricing:** https://zayron-x.co/pricing
 
 ## Install & Run
 
 ```sh
-# Native Streamable HTTP (no local package required)
+# Native Remote Streamable HTTP MCP (no local package required)
 # Endpoint: https://mcp.zayron-x.co/mcp
 # Header:   Authorization: Bearer zx_live_...
 
-# Or via stdio bridge:
+# Or via zero-dependency npm stdio bridge:
 ZAYRON_API_KEY=zx_live_... npx -y @zayron-x/mcp
 # or
 npx -y @zayron-x/mcp --api-key zx_live_...
+
+# Or via GitHub Container Registry (GHCR):
+docker run --rm -i -e ZAYRON_API_KEY=zx_live_... ghcr.io/zayron-x/mcp:latest
 ```
 
 - `initialize` and `tools/list` work without authentication (`HTTP 200`, `Cache-Control: private, no-store`) so MCP inspectors and clients can enumerate all 6 tools before configuring credentials.
@@ -34,22 +40,22 @@ npx -y @zayron-x/mcp --api-key zx_live_...
 
 | Tool | Weight | Parameters | Deterministic Output |
 |---|---:|---|---|
-| `triage_cve_ssvc` | 3 credits | `cve_id` (required), `detail_level` | CISA SSVC v2.1 decision, Action Gate, KEV/EPSS exposure, Rust kernel proof; explicit `unknowns[]` when EPSS is absent |
-| `verify_github_poc` | 3 credits | `cve_id` (required), `detail_level` | `VERIFIED_EXPLOIT_CODE` / `UNVERIFIED_POC` / `SUSPECTED_FAKE_POC` verdict, risk score, confidence, and evidence codes |
-| `check_advisory_mutations` | 1 credit | `cve_id` (required), `detail_level` | Silent advisory revision diff ledger windowed by tier (`7d` / `90d` / `365d`) |
-| `autopsy_hash_static` | 5 credits | `id` or `sha256`, `detail_level` | 6-tool static autopsy (Magika, DIE, LIEF, FLOSS, capa, YARA-X); Discovery locks `full_rule` and raw C2 (`null`); Pro/Ops unlock full YARA-X and C2 forensics |
+| `triage_cve_ssvc` | 3 credits | `cve_id` (required), `detail_level` | CISA SSVC v2.1 decision, CISA KEV action gate, KEV/EPSS exposure, Rust kernel proof; explicit `unknowns[]` when EPSS is absent |
+| `verify_github_poc` | 3 credits | `cve_id` (required), `detail_level` | Fake GitHub PoC detector & trojanized PoC verification (`VERIFIED_EXPLOIT_CODE` / `UNVERIFIED_POC` / `SUSPECTED_FAKE_POC`), risk score, confidence, and evidence codes |
+| `check_advisory_mutations` | 1 credit | `cve_id` (required), `detail_level` | Silent CVE advisory mutation tracker diff ledger windowed by tier (`7d` / `90d` / `365d`) |
+| `autopsy_hash_static` | 5 credits | `id` or `sha256`, `detail_level` | 6-tool static malware autopsy YARA-X (Magika, DIE, LIEF, FLOSS, capa, YARA-X); Discovery locks `full_rule` and raw C2 (`null`); Pro/Ops unlock full YARA-X and C2 forensics |
 | `zayron_project_alerts` | 1 credit | `project_id`, `limit`, `detail_level` | Monitored project alerts scoped to authenticated owner and tier project cap (`1` / `3` / `15`) |
 | `search_threat_intel` | 1 credit | `query` (required), `limit`, `detail_level` | Bounded deterministic search over cached threat-intel snapshots |
 
 ### Agent Prompt-Injection & Provenance Safety
 
-- Untrusted external strings (PoC READMEs, package metadata, binary strings) are fenced inside `[UNTRUSTED_DATA] ... [/UNTRUSTED_DATA]` with control characters stripped.
+- Untrusted external strings (PoC READMEs, package metadata, binary strings) are fenced inside `[UNTRUSTED_DATA] ... [/UNTRUSTED_DATA]` StateFence markers with control characters stripped.
 - All tools support `detail_level`: `verdict_only` (default, ~400 token cap) or `evidence` (~1500 token cap). Structured JSON payloads are never truncated mid-string.
 - Every tool response includes an auditable provenance receipt (`sources[]`, `retrieved_at`, `coverage_status`, `unknowns[]`).
 
 ## Client Setup
 
-### Claude Code (Native Streamable HTTP)
+### Claude Code Security MCP (Native Streamable HTTP)
 
 ```sh
 claude mcp add --transport http zayron-x https://mcp.zayron-x.co/mcp \
@@ -62,7 +68,7 @@ Or via stdio bridge:
 ZAYRON_API_KEY=zx_live_... claude mcp add zayron-x -- npx -y @zayron-x/mcp
 ```
 
-### Cursor (`~/.cursor/mcp.json`)
+### Cursor Security MCP (`~/.cursor/mcp.json`)
 
 ```json
 {
@@ -93,7 +99,9 @@ ZAYRON_API_KEY=zx_live_... claude mcp add zayron-x -- npx -y @zayron-x/mcp
 }
 ```
 
-## Pricing & Tier Limits (Release v3.9)
+## Pricing & Tier Limits (Release v3.9.1)
+
+Affordable cyber threat intelligence API and **threat intelligence MCP server** designed for SOC vulnerability triage under `$50/month` and **MSSP threat intelligence with commercial license**:
 
 | Feature | Discovery (`$0`) | Pro (`$19/mo`) | Ops (`$39/mo`) |
 |---|---:|---:|---:|
@@ -103,8 +111,12 @@ ZAYRON_API_KEY=zx_live_... claude mcp add zayron-x -- npx -y @zayron-x/mcp
 | Rate limit | 30 req/min | 300 req/min | 1,200 req/min |
 | Advisory mutation history | 7d | 90d | 365d |
 | API key / alerts | 1 revocable API key | Real-time Email + Telegram + Slack + Discord | Signed HMAC Webhooks |
-| Forensics & feeds | Core verdicts (YARA-X full rule / raw C2 locked) | Full Fake-PoC + YARA-X/C2 forensics | Exclusive Firewall EDL + IOC Feeds + Bulk 25 + Commercial License |
+| Forensics & feeds | Core verdicts (YARA-X full rule / raw C2 locked) | Full Fake-PoC + YARA-X/C2 forensics | Automated Firewall EDL IP/domain feed + IOC Feeds + Bulk 25 + Commercial License |
 | Credit cap response | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` |
+
+## Regional Compliance & Playbooks
+
+See [`zayron-x/agent-playbooks-and-cti-feeds`](https://github.com/zayron-x/agent-playbooks-and-cti-feeds) for copy-paste `.cursorrules`, `CLAUDE.md`, `AGENTS.md`, Wazuh CVE enrichment, n8n threat intelligence workflows, and regional compliance playbooks covering **CISA BOD 26-04 / MS-ISAC / Canada CCCS**, **EU NIS2 24h / EU CRA ENISA EUVD**, **India CERT-In 6-hour reporting MSSP**, and **Brazil LGPD / CERT.br / GCC NCA ECC / ACSC Essential Eight**.
 
 ## Commercial-Safe Data Provenance
 

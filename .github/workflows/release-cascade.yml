@@ -1,4 +1,4 @@
-name: Release Cascade (npm + Official MCP Registry + Directory Verification)
+name: Release Cascade (npm + Official MCP Registry + GHCR + Directory Verification)
 
 on:
   push:
@@ -7,18 +7,26 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run validation only without publishing"
+        description: "Run validation only without publishing to npm or Official MCP Registry"
         required: true
-        default: "true"
+        default: true
+        type: boolean
+      publish_ghcr:
+        description: "Build and push ghcr.io/zayron-x/mcp container image"
+        required: true
+        default: true
         type: boolean
 
 permissions:
   contents: read
   id-token: write
+  packages: write
 
 jobs:
   verify-and-release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,6 +36,12 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+
+      - name: Read package version
+        id: pkg
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Verify LF line endings on CLI entrypoint
         run: npm run check:lf
@@ -44,8 +58,9 @@ jobs:
             const glama = JSON.parse(fs.readFileSync("glama.json", "utf8"));
             if (pkg.version !== srv.version) throw new Error(`Version mismatch: package.json=${pkg.version} server.json=${srv.version}`);
             if (srv.packages?.[0]?.version !== pkg.version) throw new Error("server.json npm package version mismatch");
+            if ((srv.description || "").length > 100) throw new Error(`server.json description exceeds 100 chars: ${srv.description.length}`);
             if (!Array.isArray(glama.maintainers) || glama.maintainers.length === 0) throw new Error("glama.json maintainers missing");
-            console.log("Manifests aligned at version", pkg.version);
+            console.log("Manifests aligned at version", pkg.version, "description length:", srv.description.length);
           ' --input-type=module
 
       - name: Verify live hosted remote MCP endpoint
@@ -106,3 +121,38 @@ jobs:
               if (r.status !== 200) throw new Error(`Expected 200 for ${u}, got ${r.status}`);
             }
           ' --input-type=module
+
+  publish-ghcr:
+    needs: verify-and-release
+    if: ${{ github.event_name == 'push' || inputs.publish_ghcr == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build local image and run unauthenticated MCP stdio smoke test
+        run: |
+          docker build -t zayron-mcp-test:local .
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci","version":"1.0.0"}}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' | docker run --rm -i zayron-mcp-test:local | tee /tmp/mcp-smoke.out
+          grep -q '"triage_cve_ssvc"' /tmp/mcp-smoke.out
+          grep -q '"verify_github_poc"' /tmp/mcp-smoke.out
+          grep -q '"autopsy_hash_static"' /tmp/mcp-smoke.out
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ghcr.io/zayron-x/mcp
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/zayron-x/mcp:latest
+            ghcr.io/zayron-x/mcp:${{ needs.verify-and-release.outputs.version }}
