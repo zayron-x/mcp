@@ -7,7 +7,7 @@
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-co.zayron--x%2Fmcp-green)](https://registry.modelcontextprotocol.io/v0/servers?search=zayron)
 [![Glama MCP Server](https://glama.ai/mcp/servers/@zayron-x/mcp/badges/score.svg)](https://glama.ai/mcp/servers/@zayron-x/mcp)
 
-Remote Streamable HTTP **cybersecurity MCP server** and zero-dependency stdio bridge for **ZAYRON-X Cyber Threat Intelligence** (Release v3.9.1). Built as a **prompt-injection-safe threat intelligence** MCP server (`[UNTRUSTED_DATA]` StateFence) for **AI agent security**, **MCP supply chain security**, SOC vulnerability triage under `$50/month`, and MSSP commercial operations: deterministic **CISA BOD 26-04 SSVC triage**, **CISA KEV action gate** verdicts, **fake GitHub PoC detector** / **trojanized PoC verification** (**ChocoPoC defense** via `ZAYRON-X 0052 Fake-PoC`), **silent CVE advisory mutation tracker**, **OpenSSF malicious packages feed** correlation, and **static malware autopsy YARA-X** for Claude Code, Cursor, Cline, Roo Code, and OpenCode.
+Remote Streamable HTTP **cybersecurity MCP server** and zero-dependency stdio bridge for **ZAYRON-X Cyber Threat Intelligence** (Release v3.9.1). Built as a **prompt-injection-safe threat intelligence** MCP server (`[UNTRUSTED_DATA]` StateFence) for **AI agent security**, **MCP supply chain security**, SOC vulnerability triage under `$50/month`, and MSSP commercial operations: deterministic **CISA BOD 26-04 SSVC triage**, **CISA KEV action gate** verdicts, **fake GitHub PoC detector** / **trojanized PoC verification** (**ChocoPoC defense** via `ZAYRON-X 0052 Fake-PoC`), **silent CVE advisory mutation tracker**, **OpenSSF malicious packages feed** correlation, and **ZAYRON-X Deterministic Static Malware Autopsy** for Claude Code, Cursor, Codex, Cline, Roo Code, and OpenCode.
 
 - **Hosted Remote MCP (Streamable HTTP):** `https://mcp.zayron-x.co/mcp`
 - **npm stdio bridge:** `npx -y @zayron-x/mcp`
@@ -40,10 +40,10 @@ docker run --rm -i -e ZAYRON_API_KEY=zx_live_... ghcr.io/zayron-x/mcp:latest
 
 | Tool | Weight | Parameters | Deterministic Output |
 |---|---:|---|---|
-| `triage_cve_ssvc` | 3 credits | `cve_id` (required), `detail_level` | CISA SSVC v2.1 decision, CISA KEV action gate, KEV/EPSS exposure, Rust kernel proof; explicit `unknowns[]` when EPSS is absent |
+| `triage_cve_ssvc` | 3 credits | `cve_id` (required), `detail_level` | CISA SSVC v2.1 decision, CISA KEV action gate, KEV/EPSS exposure, Evidence Kernel verification; explicit `unknowns[]` when EPSS is absent |
 | `verify_github_poc` | 3 credits | `cve_id` (required), `detail_level` | Fake GitHub PoC detector & trojanized PoC verification (`VERIFIED_EXPLOIT_CODE` / `UNVERIFIED_POC` / `SUSPECTED_FAKE_POC`), risk score, confidence, and evidence codes |
 | `check_advisory_mutations` | 1 credit | `cve_id` (required), `detail_level` | Silent CVE advisory mutation tracker diff ledger windowed by tier (`7d` / `90d` / `365d`) |
-| `autopsy_hash_static` | 5 credits | `id` or `sha256`, `detail_level` | 6-tool static malware autopsy YARA-X (Magika, DIE, LIEF, FLOSS, capa, YARA-X); Discovery locks `full_rule` and raw C2 (`null`); Pro/Ops unlock full YARA-X and C2 forensics |
+| `autopsy_hash_static` | 5 credits | `id` or `sha256`, `detail_level` | ZAYRON-X Deterministic Static Malware Autopsy (multi-stage binary & package inspection, packer/obfuscation detection, behavioral capability extraction, malware lineage correlation, MITRE ATT&CK mapping, exportable YARA rules); Discovery locks full rules and raw C2 (`null`); Pro/Ops unlock full exportable YARA rules and C2 forensics |
 | `zayron_project_alerts` | 1 credit | `project_id`, `limit`, `detail_level` | Monitored project alerts scoped to authenticated owner and tier project cap (`1` / `3` / `15`) |
 | `search_threat_intel` | 1 credit | `query` (required), `limit`, `detail_level` | Bounded deterministic search over cached threat-intel snapshots |
 
@@ -51,7 +51,7 @@ docker run --rm -i -e ZAYRON_API_KEY=zx_live_... ghcr.io/zayron-x/mcp:latest
 
 - Untrusted external strings (PoC READMEs, package metadata, binary strings) are fenced inside `[UNTRUSTED_DATA] ... [/UNTRUSTED_DATA]` StateFence markers with control characters stripped.
 - All tools support `detail_level`: `verdict_only` (default, ~400 token cap) or `evidence` (~1500 token cap). Structured JSON payloads are never truncated mid-string.
-- Every tool response includes an auditable provenance receipt (`sources[]`, `retrieved_at`, `coverage_status`, `unknowns[]`).
+- Every tool response includes an auditable **Evidence Receipt** (`sources[]`, `retrieved_at`, `coverage_status`, `unknowns[]`).
 
 ## Client Setup
 
@@ -83,7 +83,7 @@ ZAYRON_API_KEY=zx_live_... claude mcp add zayron-x -- npx -y @zayron-x/mcp
 }
 ```
 
-### Claude Desktop / Cline / Roo Code / VS Code (stdio bridge)
+### Codex / Claude Desktop / Cline / Roo Code / VS Code (stdio bridge)
 
 ```json
 {
@@ -111,7 +111,7 @@ Affordable cyber threat intelligence API and **threat intelligence MCP server** 
 | Rate limit | 30 req/min | 300 req/min | 1,200 req/min |
 | Advisory mutation history | 7d | 90d | 365d |
 | API key / alerts | 1 revocable API key | Real-time Email + Telegram + Slack + Discord | Signed HMAC Webhooks |
-| Forensics & feeds | Core verdicts (YARA-X full rule / raw C2 locked) | Full Fake-PoC + YARA-X/C2 forensics | Automated Firewall EDL IP/domain feed + IOC Feeds + Bulk 25 + Commercial License |
+| Forensics & feeds | Core verdicts (full exportable YARA rules / raw C2 locked) | Full Fake-PoC + exportable YARA rules & C2 forensics | Automated Firewall EDL IP/domain feed + IOC Feeds + STIX 2.1 + Bulk 25 + Commercial License |
 | Credit cap response | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` | `HTTP 429 MONTHLY_CREDIT_CAP_EXCEEDED` |
 
 ## Regional Compliance & Playbooks

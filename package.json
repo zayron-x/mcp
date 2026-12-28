@@ -2,7 +2,7 @@
   "name": "@zayron-x/mcp",
   "version": "1.1.0",
   "mcpName": "co.zayron-x/mcp",
-  "description": "Hosted Remote MCP server and stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC v2.1 CVE triage, fake GitHub PoC forensics, 6-tool YARA-X static malware autopsy).",
+  "description": "Hosted Remote MCP server and stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC v2.1 CVE triage, fake GitHub PoC forensics, deterministic static malware autopsy).",
   "type": "module",
   "bin": {
     "zayron-mcp": "bin/zayron-mcp.mjs"
@@ -60,12 +60,11 @@
     "fake-poc",
     "supply-chain-security",
     "openssf",
-    "yara-x",
+    "yara",
     "malware-analysis",
     "poc-verification",
     "appsec",
     "soc",
-    "devsecops",
-    "cloudflare-workers"
+    "devsecops"
   ]
 }
