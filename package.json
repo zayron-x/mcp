@@ -1,6 +1,6 @@
 {
   "name": "@zayron-x/mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "mcpName": "co.zayron-x/mcp",
   "description": "Hosted Remote MCP server and stdio bridge for ZAYRON-X Cyber Threat Intelligence (CISA SSVC v2.1 CVE triage, fake GitHub PoC forensics, deterministic static malware autopsy).",
   "type": "module",

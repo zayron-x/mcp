@@ -12,9 +12,22 @@ Remote Streamable HTTP **cybersecurity MCP server** and zero-dependency stdio br
 - **Hosted Remote MCP (Streamable HTTP):** `https://mcp.zayron-x.co/mcp`
 - **npm stdio bridge:** `npx -y @zayron-x/mcp`
 - **GHCR container image:** `docker run --rm -i -e ZAYRON_API_KEY=zx_live_... ghcr.io/zayron-x/mcp:latest`
-- **Official MCP Registry:** `co.zayron-x/mcp` (`v1.1.0`)
+- **Official MCP Registry:** `co.zayron-x/mcp` (`v1.1.1`)
 - **MCP Portal & Docs:** https://zayron-x.co/mcp · https://zayron-x.co/developers
 - **Pricing:** https://zayron-x.co/pricing
+
+## Release & Artifact Matrix
+
+The ZAYRON-X Platform & REST API (`v3.9.x`) and the `@zayron-x/mcp` client bridge / container image (`v1.1.x`) follow independent semantic versioning lines:
+
+| Component | Version | Distribution | Versioning Line |
+|---|---|---|---|
+| Platform & REST API | `v3.9.1` | `https://api.zayron-x.co/api/v1` | Platform release line (`3.9.x`) |
+| Hosted Remote MCP Server | `v3.9.1` | `https://mcp.zayron-x.co/mcp` (Streamable HTTP) | Platform release line (`3.9.x`) |
+| `@zayron-x/mcp` Bridge & Container | `v1.1.1` | `npm (@zayron-x/mcp)` · `ghcr.io/zayron-x/mcp` | MCP client bridge line (`1.1.x`) |
+
+- **Static-Only Triage:** `autopsy_hash_static` performs deterministic static analysis on pre-analyzed hashes and dossier IDs only — no dynamic detonation sandbox executes in the request path, and static verdicts do not substitute for runtime detonation of environment-gated payloads.
+- **Cached Snapshots:** `search_threat_intel` queries freshness-stamped cached snapshots (not unbounded live dark-web crawling) and returns explicit retrieval/snapshot timestamps.
 
 ## Install & Run
 

@@ -3,7 +3,7 @@
   "name": "co.zayron-x/mcp",
   "title": "ZAYRON-X Cyber Threat Intelligence",
   "description": "CISA SSVC v2.1 CVE triage, fake GitHub PoC verification, advisory diffs & static malware autopsy.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "websiteUrl": "https://zayron-x.co/mcp",
   "repository": {
     "url": "https://github.com/zayron-x/mcp",
@@ -27,7 +27,7 @@
     {
       "registryType": "npm",
       "identifier": "@zayron-x/mcp",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "transport": {
         "type": "stdio"
       },
