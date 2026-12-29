@@ -88,11 +88,17 @@ jobs:
             console.log("Live MCP parity OK:", names.join(", "));
           ' --input-type=module
 
-      - name: Publish to npm (provenance enabled)
+      - name: Publish to npm (idempotent, provenance enabled)
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+          PKG_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          if npm view "@zayron-x/mcp@${PKG_VERSION}" version >/dev/null 2>&1; then
+            echo "npm: @zayron-x/mcp@${PKG_VERSION} is already published — skipping npm publish."
+          else
+            npm publish --provenance --access public
+          fi
 
       - name: Install mcp-publisher
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
@@ -101,10 +107,47 @@ jobs:
           sudo mv mcp-publisher /usr/local/bin/mcp-publisher
           mcp-publisher --version
 
-      - name: Publish server.json to Official MCP Registry
+      - name: Publish server.json to Official MCP Registry (idempotent, DNS domain auth)
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        env:
+          MCP_REGISTRY_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+          PKG_VERSION: ${{ steps.pkg.outputs.version }}
         run: |
-          mcp-publisher login github-oidc
+          set -euo pipefail
+          ALREADY_PUBLISHED=$(PKG_VERSION="$PKG_VERSION" node -e '
+            const v = process.env.PKG_VERSION;
+            const r = await fetch("https://registry.modelcontextprotocol.io/v0.1/servers?search=co.zayron-x/mcp");
+            if (!r.ok) { console.error("Registry check HTTP", r.status); process.exit(0); }
+            const j = await r.json();
+            const hit = (j.servers || []).some((s) => s.server?.name === "co.zayron-x/mcp" && s.server?.version === v);
+            console.log(hit ? "true" : "false");
+          ' --input-type=module)
+          if [ "$ALREADY_PUBLISHED" = "true" ]; then
+            echo "Official MCP Registry: co.zayron-x/mcp@${PKG_VERSION} is already published — skipping."
+            exit 0
+          fi
+          if [ -z "${MCP_REGISTRY_PRIVATE_KEY:-}" ]; then
+            echo "ERROR: MCP_REGISTRY_PRIVATE_KEY secret is not configured." >&2
+            exit 1
+          fi
+          TMP_KEY=$(mktemp)
+          trap 'rm -f "$TMP_KEY" .mcpregistry_registry_token' EXIT
+          chmod 600 "$TMP_KEY"
+          TMP_KEY="$TMP_KEY" node -e '
+            import crypto from "node:crypto";
+            import fs from "node:fs";
+            const raw = (process.env.MCP_REGISTRY_PRIVATE_KEY || "").trim();
+            let hex;
+            if (/^[0-9a-fA-F]{64}$/.test(raw)) {
+              hex = raw.toLowerCase();
+            } else {
+              const priv = crypto.createPrivateKey(raw);
+              const pkcs8 = priv.export({ type: "pkcs8", format: "der" });
+              hex = pkcs8.subarray(pkcs8.length - 32).toString("hex");
+            }
+            fs.writeFileSync(process.env.TMP_KEY, hex, { mode: 0o600 });
+          ' --input-type=module
+          mcp-publisher login dns -domain zayron-x.co -private-key-file "$TMP_KEY"
           mcp-publisher publish
 
       - name: Verify Official MCP Registry & Glama metadata reachability
